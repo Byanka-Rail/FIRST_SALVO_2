@@ -1,0 +1,94 @@
+name: Auto publish FIRST SALVO 2 update
+
+# 포병(FIRE DIRECTION LAB)과 같은 방식:
+#  - 저장소 최상위에 FIRST_SALVO_2_v<판>.html 을 올린다
+#  - 가장 높은 판으로 latest.json 을 갱신한다 (깔린 앱이 이 파일의 download 주소에서 받는다 — APK 재설치 불필요)
+#  - 판 HTML 은 최근 10개만 남긴다
+#  - 내용이 바뀌면 판 번호를 올린다 (같은 번호면 기기에 업데이트가 안 뜬다)
+#  - 앱이 받는 파일은 8MB 이하여야 한다
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: first-salvo-2-update
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refresh latest.json / keep latest 10
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, re
+
+          REPO = "Byanka-Rail/FIRST_SALVO_2"
+          MAX_BYTES = 8 * 1024 * 1024   # 앱 MainActivity MAX_GAME_BYTES
+
+          rx = re.compile(r"^FIRST_SALVO_2_v(\d+(?:\.\d+)*)\.html$", re.I)
+          found = []
+          for p in Path(".").glob("FIRST_SALVO_2_v*.html"):
+              m = rx.match(p.name)
+              if m:
+                  found.append((tuple(map(int, m.group(1).split("."))), m.group(1), p))
+
+          if not found:
+              print("판 HTML(FIRST_SALVO_2_v*.html)이 최상위에 없어 아무것도 건드리지 않습니다.")
+              raise SystemExit(0)
+
+          found.sort(key=lambda x: x[0])
+          _, version, game = found[-1]
+
+          data_bytes = game.read_bytes()
+          if len(data_bytes) > MAX_BYTES:
+              raise SystemExit(f"{game.name}: {len(data_bytes)} bytes — 앱 한도 8MB 를 넘습니다.")
+
+          for _, _, old in found[:-10]:
+              print(f"remove {old.name}")
+              old.unlink()
+
+          prev = {}
+          try:
+              prev = json.loads(Path("latest.json").read_text(encoding="utf-8"))
+          except Exception:
+              pass
+          notes = prev.get("notes") if prev.get("version") == version else f"FIRST SALVO 2 v{version}"
+
+          data = {
+              "game": "FIRST_SALVO_2",
+              "version": version,
+              "tag": f"v{version}",
+              "file": game.name,
+              "download": f"https://raw.githubusercontent.com/{REPO}/main/{game.name}",
+              "sha256": hashlib.sha256(data_bytes).hexdigest(),
+              "notes": notes,
+          }
+          Path("latest.json").write_text(
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"version = {version} · file = {game.name}")
+          PY
+
+      - name: Commit if changed
+        shell: bash
+        run: |
+          git add -A -- latest.json 'FIRST_SALVO_2_v*.html'
+          if git diff --cached --quiet; then
+            echo "already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: publish latest FIRST SALVO 2 update"
+          git push
