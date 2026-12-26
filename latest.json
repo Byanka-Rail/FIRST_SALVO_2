@@ -1,9 +1,9 @@
 {
   "game": "FIRST_SALVO_2",
-  "version": "3.43.3",
-  "tag": "v3.43.3",
-  "file": "FIRST_SALVO_2_v3.43.3.html",
-  "download": "https://raw.githubusercontent.com/Byanka-Rail/FIRST_SALVO_2/main/FIRST_SALVO_2_v3.43.3.html",
-  "sha256": "a0e110d8ea9603d780ac36707b8a31feaac8e58a6cfb8272be3dc6c5cbf70bda",
-  "notes": "퀵바 진입 안정화. SHA-256은 이번 배포에서 생략. 전투코어·밸런스·세이브 스키마 변경 없음."
+  "version": "4.5.1",
+  "tag": "v4.5.1",
+  "file": "FIRST_SALVO_2_v4.5.1.html",
+  "download": "https://raw.githubusercontent.com/Byanka-Rail/FIRST_SALVO_2/main/FIRST_SALVO_2_v4.5.1.html",
+  "sha256": "de4a4eec2ddf0b7cb6d539ad251a98ce2899c3ba0bb585b3623b2cfcc5416e8f",
+  "notes": "FIRST SALVO 2 v4.5.1"
 }
